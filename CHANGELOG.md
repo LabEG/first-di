@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.0.0] - 2026-12-06
+
+### 🚀 Features
+
+- Throw a clear error when @autowired property type is not detected
+- [**breaking**] Rework DI class to methods and remove deprecated autowired decorator
+
+### 🚜 Refactor
+
+- Replace ts-node with TypeScript loader on module.registerHooks
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
 ## [3.4.17] - 2026-10-02
 
 ### ⚙️ Miscellaneous Tasks
