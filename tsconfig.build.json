@@ -5,6 +5,7 @@
         "diagnostics": true,
         "outDir": "dist/",
         "noEmit": false,
+        "rootDir": "src/",
         "allowImportingTsExtensions": false
     },
     "include": [
