@@ -12,13 +12,13 @@ Lightweight and powerful dependency injection container for TypeScript applicati
 
 ## Overview
 
-**first-di** is a modern, type-safe dependency injection container designed specifically for TypeScript applications. It provides a clean and intuitive API for managing dependencies with minimal configuration and zero runtime dependencies.
+**first-di** is a modern, type-safe dependency injection container designed specifically for TypeScript applications. It provides a clean and intuitive API for managing dependencies with minimal configuration and a single peer dependency (`reflect-metadata`).
 
 ### Key Features
 
-- 🚀 **Zero Dependencies** - No external runtime dependencies required
+- 🚀 **Lightweight** - No bundled dependencies, only the `reflect-metadata` polyfill
 - 💡 **Two Operation Modes** - Optional DI for simplicity, Classic DI for advanced scenarios
-- 🔄 **Multiple Lifecycles** - Singleton, Transient, Per-Instance, and Per-Access patterns
+- 🔄 **Multiple Lifecycles** - `Singleton`, `PerInstance`, `PerOwned`, and `PerAccess` patterns
 - 🎯 **Type-Safe** - Full TypeScript support with decorator-based metadata
 - 🔧 **Flexible Scoping** - Support for multiple isolated DI containers
 - 🧪 **Test-Friendly** - Easy mocking and overriding for unit tests
@@ -263,21 +263,23 @@ if (process.env.NODE_ENV === "test") {
 
 First DI has several points for customizing dependency options:
 
-- **Global** - `DI.defaultOptions: AutowiredOptions`. Sets global default behavior.
+- **Global** - `DI.defaultOptions: AutowiredOptions`. Sets global default behavior, `Singleton` by default.
 - **Override** - `override(fromClass, toClass, options?: AutowiredOptions)`. Sets behavior overridden dependency.
 - **Resolve** - `resolve(class, options?: AutowiredOptions)`. Sets behaviors for resolve dependencies.
+
+Options of `override()` replace options of `resolve()` for the overridden dependency, missing values are taken from `DI.defaultOptions`. Functions `singleton()` and `instance()` always use their own lifetime.
 
 Options have the following properties:
 
 - **lifeTime: AutowiredLifetimes** - Sets lifeTime of dependency.
 
-    `Singleton` - Create one instance for all resolvers.
+    `Singleton` - One instance for all calls of `resolve()`.
 
-    `PerInstance` - Create one instance for one resolver instance. Also called ‘transient’ or ‘factory’ in other containers.
+    `PerInstance` - One instance for one owner. The owner is passed as `caller` and `propertyKey` arguments of `resolve()`: `resolve(ApiService, { lifeTime: AutowiredLifetimes.PerInstance }, this, "service")`. Without an owner a new instance is created on each call. Also called 'transient' or 'factory' in other containers.
 
-    `PerOwned` - Create one instance for one type of resolver.
+    `PerOwned` - One instance for one resolved class and `propertyKey` argument of `resolve()`.
 
-    `PerAccess` - Create new instance on each access to resolved property.
+    `PerAccess` - A new instance on each call of `resolve()`.
 
 ## Scopes
 
@@ -296,6 +298,14 @@ const dataA = await serviceScopeA.getData();
 const serviceScopeB = scopeB.resolve(ProductionService);
 const dataB = await serviceScopeB.getData();
 ```
+
+The methods of a container must be called on their instance. To get standalone functions of a scope, use `toFunctions()`, it binds the methods to the container:
+
+```typescript
+const { resolve: resolveInScope, reset: resetInScope } = new DI().toFunctions();
+```
+
+The global functions `resolve`, `singleton`, `instance`, `override` and `reset` are made the same way from one shared container.
 
 ---
 

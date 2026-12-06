@@ -1,14 +1,15 @@
-
+/* eslint-disable max-lines-per-function */
 
 import "reflect-metadata"; // Polyfill
+import { AutowiredLifetimes, DI, instance, reset, resolve, singleton } from "../src/index.js";
 import { afterEach, describe, it } from "node:test";
-import { instance, reset, resolve, singleton } from "../src/index.js";
 import { assert } from "chai";
 
 describe("DI.ts", () => {
     describe("api", () => {
         afterEach(() => {
             reset();
+            DI.defaultOptions = { lifeTime: AutowiredLifetimes.Singleton };
         });
 
         it("di must provide singleton api", async () => {
@@ -41,6 +42,22 @@ describe("DI.ts", () => {
 
             assert.isBoolean(singleton1 !== singleton2);
             assert.deepEqual(singleton1, singleton2);
+        });
+
+        it("di must provide functions bound to a scope", async () => {
+            const { ProductionService } = await import("./services/ProductionService.js");
+            const { singleton: scopedSingleton } = new DI().toFunctions();
+
+            assert.strictEqual(scopedSingleton(ProductionService), scopedSingleton(ProductionService));
+        });
+
+        it("di must apply default options", async () => {
+            const { ProductionService } = await import("./services/ProductionService.js");
+
+            DI.defaultOptions.lifeTime = AutowiredLifetimes.PerInstance;
+
+            assert.notStrictEqual(resolve(ProductionService), resolve(ProductionService));
+            assert.strictEqual(singleton(ProductionService), singleton(ProductionService));
         });
     });
 });

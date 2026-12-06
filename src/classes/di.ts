@@ -5,151 +5,154 @@ import { AutowiredLifetimes } from "../models/autowired-lifetimes.js";
 import type { AutowiredOptions } from "../models/autowired-options.js";
 import type { OverrideOptions } from "../models/override-options.js";
 
-/*
- * Dependency Injection (DI) class for managing object creation and dependency resolution.
- * Provides methods for resolving dependencies, managing singletons, and overriding implementations.
+/**
+ * Dependency injection container: it creates instances of classes with all of their dependencies,
+ * caches them according to the lifetime and replaces classes with registered overrides.
+ * @example
+ * const service = new DI().resolve(Service);
  */
 export class DI {
 
+    /**
+     * Default options of the resolution, they are used for values that are not passed to `resolve()` or `override()`
+     */
     public static defaultOptions: AutowiredOptions = {
         lifeTime: AutowiredLifetimes.Singleton
     };
 
-    public autowired: (options?: AutowiredOptions) => PropertyDecorator;
+    /**
+     * Instances with the Singleton lifetime, keyed by class
+     */
+    protected singletonsList: Map<ClassConstructor<object>, object> = new Map<ClassConstructor<object>, object>();
 
-    public reset: () => void;
+    /**
+     * Registered overrides, keyed by the replaced class
+     */
+    protected overrideList: Map<OverrideConstructor<object>, OverrideOptions> = new Map<ClassConstructor<object>, OverrideOptions>();
 
-    public resolve: <T extends object>(
+    /**
+     * Resolves a dependency: returns a cached instance or creates a new one with all of its dependencies.
+     * A registered override replaces the class and its options replace the passed options.
+     * @param constructor Class to resolve
+     * @param options Options of the resolution, they are merged with `DI.defaultOptions`
+     * @param caller Owner of the dependency, it is required for the PerInstance lifetime
+     * @param propertyKey Property for which the dependency is resolved, it is required for PerInstance and PerOwned lifetimes
+     * @returns Instance of the class
+     */
+    // eslint-disable-next-line max-statements
+    public resolve<T extends object> (
         constructor: ClassConstructor<T>,
         options?: AutowiredOptions,
         caller?: object,
         propertyKey?: string | symbol
-    ) => T;
-
-    public singleton: <T extends object>(constructor: ClassConstructor<T>, options?: AutowiredOptions) => T;
-
-    public instance: <T extends object>(constructor: ClassConstructor<T>, options?: AutowiredOptions) => T;
-
-    public override: <T extends object>(
-        from: OverrideConstructor<object>, // Must be T, but typescript have bug with private property from implement class
-        to: ClassConstructor<T>,
-        options?: AutowiredOptions
-    ) => void;
-
-    protected singletonsList: Map<ClassConstructor<object>, object> = new Map<ClassConstructor<object>, object>();
-
-    protected overrideList: Map<OverrideConstructor<object>, OverrideOptions> = new Map<ClassConstructor<object>, OverrideOptions>();
-
-    public constructor () {
-        this.autowired = (options?: AutowiredOptions): PropertyDecorator => this.makeAutowired(options);
-        this.reset = (): void => {
-            this.makeReset();
-        };
-
-        this.resolve = <T extends object>(
-            constructor: ClassConstructor<T>,
-            options?: AutowiredOptions,
-            caller?: object,
-            propertyKey?: string | symbol
-
-        ): T => this.makeResolve(constructor, options, caller, propertyKey);
-
-        this.singleton = <T extends object>(
-            constructor: ClassConstructor<T>,
-            options?: AutowiredOptions
-        ): T => this.makeResolve(constructor, { ...options, lifeTime: AutowiredLifetimes.Singleton });
-
-        this.instance = <T extends object>(
-            constructor: ClassConstructor<T>,
-            options?: AutowiredOptions
-        ): T => this.makeResolve(constructor, { ...options, lifeTime: AutowiredLifetimes.PerInstance });
-
-        this.override = <T extends object>(
-            from: OverrideConstructor<T>,
-            to: ClassConstructor<T>,
-            options?: AutowiredOptions
-        ): void => {
-            this.makeOverride(from, to, options);
-        };
-    }
-
-    /**
-     * Decorator @autowired is deprecated, and will by removed in next versions
-     * @param options
-     * @returns
-     */
-    protected makeAutowired (options?: AutowiredOptions): PropertyDecorator {
-        // eslint-disable-next-line no-console
-        console.warn("first-di: @autowired is deprecated, " +
-            "new standard of ECMAScript decorators prohibits changing the classes, " +
-            "use 'resolve' functions instead of @autowired");
-
-        return (target: object, propertyKey: string | symbol): void => {
-            const typeMetadata: unknown = Reflect.getMetadata("design:type", target, propertyKey);
-
-            if (!isConstructor(typeMetadata)) {
-                throw new Error(`first-di: type of "${String(propertyKey)}" is not detected by reflect-metadata`);
-            }
-
-            const { resolve } = this;
-
-            Reflect.defineProperty(
-                target,
-                propertyKey,
-                {
-                    configurable: false,
-                    enumerable: false,
-                    get (this: object) {
-                        return resolve(typeMetadata, options, this, propertyKey);
-                    }
-                }
-            );
-        };
-    }
-
-    // eslint-disable-next-line max-statements
-    protected makeResolve<T extends object> (
-        inConstructor: ClassConstructor<T>,
-        inOptions?: AutowiredOptions,
-        caller?: object,
-        propertyKey?: string | symbol
     ): T {
-        let constructor = inConstructor;
-        let options = inOptions;
+        let effectiveConstructor = constructor;
+        let effectiveOptions: AutowiredOptions = { ...DI.defaultOptions, ...options };
 
-        const overrideOptions = this.overrideList.get(inConstructor);
+        const overrideOptions = this.overrideList.get(constructor);
 
         // `T` is not verifiable at runtime, it is guaranteed by the `override<T>()` signature
         if (overrideOptions && isConstructor<T>(overrideOptions.to)) {
-            constructor = overrideOptions.to;
-            options = overrideOptions.options ?? options;
+            effectiveConstructor = overrideOptions.to;
+            effectiveOptions = { ...DI.defaultOptions, ...(overrideOptions.options ?? options) };
         }
 
-        const lifeTime = options?.lifeTime ?? AutowiredLifetimes.Singleton;
+        const { lifeTime } = effectiveOptions;
         // Cached values are created by `new constructor()` in makeInstance(), so instanceof narrows them to T
         if (lifeTime === AutowiredLifetimes.Singleton) {
-            const singleton: unknown = this.singletonsList.get(constructor);
+            const singleton: unknown = this.singletonsList.get(effectiveConstructor);
 
-            if (isInstance(singleton, constructor)) {
+            if (isInstance(singleton, effectiveConstructor)) {
                 return singleton;
             }
         } else if (lifeTime === AutowiredLifetimes.PerOwned && Boolean(propertyKey)) {
-            const owned: unknown = Reflect.get(constructor, this.getDiKey(propertyKey));
+            const owned: unknown = Reflect.get(effectiveConstructor, this.getDiKey(propertyKey));
 
-            if (isInstance(owned, constructor)) {
+            if (isInstance(owned, effectiveConstructor)) {
                 return owned;
             }
         } else if (lifeTime === AutowiredLifetimes.PerInstance && caller && Boolean(propertyKey)) {
             const owned: unknown = Reflect.get(caller, this.getDiKey(propertyKey));
 
-            if (isInstance(owned, constructor)) {
+            if (isInstance(owned, effectiveConstructor)) {
                 return owned;
             }
         }
 
-        return this.makeInstance(lifeTime, constructor, options, caller, propertyKey);
+        return this.makeInstance(lifeTime, effectiveConstructor, effectiveOptions, caller, propertyKey);
     }
 
+    /**
+     * Resolves a dependency with the Singleton lifetime: one instance for all calls
+     * @param constructor Class to resolve
+     * @param options Options of the resolution, the lifetime is always Singleton
+     * @returns Instance of the class
+     */
+    public singleton<T extends object> (constructor: ClassConstructor<T>, options?: AutowiredOptions): T {
+        return this.resolve(constructor, { ...options, lifeTime: AutowiredLifetimes.Singleton });
+    }
+
+    /**
+     * Resolves a dependency with the PerInstance lifetime: a new instance is created on each call
+     * @param constructor Class to resolve
+     * @param options Options of the resolution, the lifetime is always PerInstance
+     * @returns Instance of the class
+     */
+    public instance<T extends object> (constructor: ClassConstructor<T>, options?: AutowiredOptions): T {
+        return this.resolve(constructor, { ...options, lifeTime: AutowiredLifetimes.PerInstance });
+    }
+
+    /**
+     * Registers a replacement of a class when it is resolved as a dependency
+     * @param from Class to replace, it can be an abstract class
+     * @param to Class that is used instead of the replaced one
+     * @param options Options of the resolution of the replaced dependency, they replace options passed to `resolve()`
+     */
+    public override<T extends object> (
+        from: OverrideConstructor<object>, // Must be T, but typescript have bug with private property from implement class
+        to: ClassConstructor<T>,
+        options?: AutowiredOptions
+    ): void {
+        this.overrideList.set(
+            from,
+            {
+                to,
+                options
+            }
+        );
+    }
+
+    /**
+     * Removes all created singletons and registered overrides, `DI.defaultOptions` is kept
+     */
+    public reset (): void {
+        this.singletonsList = new Map<ClassConstructor<object>, object>();
+        this.overrideList = new Map<ClassConstructor<object>, OverrideOptions>();
+    }
+
+    /**
+     * Makes standalone functions from the methods of the container, bound to it
+     * @returns Functions `override`, `resolve`, `singleton`, `instance` and `reset`
+     */
+    public toFunctions (): Pick<DI, "override" | "resolve" | "singleton" | "instance" | "reset"> {
+        return {
+            override: this.override.bind(this),
+            resolve: this.resolve.bind(this),
+            singleton: this.singleton.bind(this),
+            instance: this.instance.bind(this),
+            reset: this.reset.bind(this)
+        };
+    }
+
+    /**
+     * Creates an instance of the class with resolved dependencies and caches it according to the lifetime
+     * @param lifeTime Lifetime of the dependency
+     * @param constructor Class to instantiate
+     * @param options Options of the resolution, they are passed to the dependencies
+     * @param caller Owner of the dependency
+     * @param propertyKey Property for which the dependency is resolved
+     * @returns Created instance
+     */
     protected makeInstance<T extends object> (
         lifeTime: AutowiredLifetimes,
         constructor: ClassConstructor<T>,
@@ -162,7 +165,7 @@ export class DI {
 
         // eslint-disable-next-line new-cap
         const object = new constructor(...params
-            .map((paramConstructor: ClassConstructor<object>) => this.makeResolve(paramConstructor, options)));
+            .map((paramConstructor: ClassConstructor<object>) => this.resolve(paramConstructor, options)));
 
         if (lifeTime === AutowiredLifetimes.Singleton) {
             this.singletonsList.set(constructor, object);
@@ -175,22 +178,11 @@ export class DI {
         return object;
     }
 
-    protected makeReset (): void {
-        this.singletonsList = new Map<ClassConstructor<object>, object>();
-        this.overrideList = new Map<ClassConstructor<object>, OverrideOptions>();
-    }
-
-    protected makeOverride<T extends object> (from: OverrideConstructor<T>, to: ClassConstructor<T>, options?: AutowiredOptions): void {
-        this.overrideList.set(
-            from,
-            {
-                to,
-                options
-            }
-        );
-    }
-
-
+    /**
+     * Makes the name of the hidden property for cached instances with the PerInstance and PerOwned lifetimes
+     * @param propertyKey Property for which the dependency is resolved
+     * @returns Name of the hidden property
+     */
     protected getDiKey (propertyKey?: string | symbol): string {
         return `$_di_${String(propertyKey)}`; // Think about symbol
     }

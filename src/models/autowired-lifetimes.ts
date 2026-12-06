@@ -1,24 +1,25 @@
+/**
+ * Lifetime of a dependency, it defines how instances of the dependency are created and cached
+ */
 export enum AutowiredLifetimes {
 
     /**
-     * Create one instance for all resolvers
+     * One instance for all calls of `resolve()`
      */
-
     Singleton = 0,
 
     /**
-     * Create one instance for each resolver
+     * One instance for one owner, the owner is passed to `resolve()` as `caller` and `propertyKey`
      */
-
     PerInstance = 1,
 
     /**
-     * Create one instance for each type of resolver
+     * One instance for one resolved class and `propertyKey` of `resolve()`
      */
     PerOwned = 2,
 
     /**
-     * Recreate each dependency on each access to the dependency
+     * A new instance on each call of `resolve()`
      */
     PerAccess = 3
 }
