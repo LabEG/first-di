@@ -1,6 +1,6 @@
-import {TestModel} from "../models/TestModel.js";
-import {reflection} from "../../src/decorators/reflection.js";
-import type {AbstractRepository} from "./AbstractRepository.js";
+import type { AbstractRepository } from "./AbstractRepository.js";
+import { TestModel } from "../models/TestModel.js";
+import { reflection } from "../../src/decorators/reflection.js";
 
 @reflection
 export class ImplProductionRepository implements AbstractRepository {

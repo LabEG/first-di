@@ -1,9 +1,9 @@
 
 
 import "reflect-metadata"; // Polyfill
-import {assert} from "chai";
-import {resolve, singleton, instance, reset} from "../src/index.js";
-import {describe, it, afterEach} from "node:test";
+import { afterEach, describe, it } from "node:test";
+import { instance, reset, resolve, singleton } from "../src/index.js";
+import { assert } from "chai";
 
 describe("DI.ts", () => {
     describe("api", () => {
@@ -12,7 +12,7 @@ describe("DI.ts", () => {
         });
 
         it("di must provide singleton api", async () => {
-            const {ProductionService} = await import("./services/ProductionService.js");
+            const { ProductionService } = await import("./services/ProductionService.js");
 
             const singleton1 = singleton(ProductionService);
             const singleton2 = singleton(ProductionService);
@@ -25,7 +25,7 @@ describe("DI.ts", () => {
         });
 
         it("di must provide resolve api", async () => {
-            const {ProductionService} = await import("./services/ProductionService.js");
+            const { ProductionService } = await import("./services/ProductionService.js");
 
             const singleton1 = resolve(ProductionService);
             const singleton2 = resolve(ProductionService);
@@ -34,7 +34,7 @@ describe("DI.ts", () => {
         });
 
         it("di must provide instance api", async () => {
-            const {ProductionService} = await import("./services/ProductionService.js");
+            const { ProductionService } = await import("./services/ProductionService.js");
 
             const singleton1 = instance(ProductionService);
             const singleton2 = instance(ProductionService);

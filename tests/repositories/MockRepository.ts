@@ -1,5 +1,5 @@
-import {TestModel} from "../models/TestModel.js";
-import {reflection} from "../../src/decorators/reflection.js";
+import { TestModel } from "../models/TestModel.js";
+import { reflection } from "../../src/decorators/reflection.js";
 
 @reflection
 export class MockRepository {

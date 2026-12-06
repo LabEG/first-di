@@ -1,7 +1,7 @@
 
-import {DI} from "../../src/index.js";
-import type {TestModel} from "../models/TestModel.js";
-import {ProductionService} from "../services/ProductionService.js";
+import { DI } from "../../src/index.js";
+import { ProductionService } from "../services/ProductionService.js";
+import type { TestModel } from "../models/TestModel.js";
 
 const scopeA = new DI();
 const scopeB = new DI();

@@ -1,5 +1,5 @@
-import type {ClassConstructor} from "../typings/class-constructor.js";
-import type {AutowiredOptions} from "./autowired-options.js";
+import type { AutowiredOptions } from "./autowired-options.js";
+import type { ClassConstructor } from "../typings/class-constructor.js";
 
 /*
  * Interface defining options for overriding dependencies in the DI container.

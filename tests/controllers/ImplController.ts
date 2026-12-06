@@ -1,6 +1,6 @@
-import {autowired} from "../../src/index.js";
-import type {TestModel} from "../models/TestModel.js";
-import {ImplProductionService} from "../services/ImplProductionService.js";
+import { ImplProductionService } from "../services/ImplProductionService.js";
+import type { TestModel } from "../models/TestModel.js";
+import { autowired } from "../../src/index.js";
 
 export class Controller {
 

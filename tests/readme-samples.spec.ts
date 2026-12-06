@@ -1,12 +1,12 @@
-/* eslint-disable @stylistic/function-paren-newline */
+
 /* eslint-disable max-statements */
 /* eslint-disable max-classes-per-file */
 /* eslint-disable max-lines-per-function */
 
 import "reflect-metadata"; // Polyfill
-import {assert} from "chai";
-import {reset, override, resolve, reflection} from "../src/index.js";
-import {describe, it, afterEach} from "node:test";
+import { afterEach, describe, it } from "node:test";
+import { override, reflection, reset, resolve } from "../src/index.js";
+import { assert } from "chai";
 
 describe("DI.ts", () => {
     describe("resolve dependencies", () => {

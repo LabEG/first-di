@@ -1,9 +1,9 @@
-/* eslint-disable max-params */
-
-import type {AutowiredOptions} from "../models/autowired-options.js";
-import type {ClassConstructor, OverrideConstructor} from "../typings/class-constructor.js";
-import {AutowiredLifetimes} from "../models/autowired-lifetimes.js";
-import type {OverrideOptions} from "../models/override-options.js";
+/* eslint-disable @typescript-eslint/max-params */
+import type { ClassConstructor, OverrideConstructor } from "../typings/class-constructor.js";
+import { isConstructor, isConstructors, isInstance } from "../utils/type-guards.js";
+import { AutowiredLifetimes } from "../models/autowired-lifetimes.js";
+import type { AutowiredOptions } from "../models/autowired-options.js";
+import type { OverrideOptions } from "../models/override-options.js";
 
 /*
  * Dependency Injection (DI) class for managing object creation and dependency resolution.
@@ -57,14 +57,12 @@ export class DI {
         this.singleton = <T extends object>(
             constructor: ClassConstructor<T>,
             options?: AutowiredOptions
-        ): T => this.makeResolve(constructor, {...options,
-            lifeTime: AutowiredLifetimes.Singleton});
+        ): T => this.makeResolve(constructor, { ...options, lifeTime: AutowiredLifetimes.Singleton });
 
         this.instance = <T extends object>(
             constructor: ClassConstructor<T>,
             options?: AutowiredOptions
-        ): T => this.makeResolve(constructor, {...options,
-            lifeTime: AutowiredLifetimes.PerInstance});
+        ): T => this.makeResolve(constructor, { ...options, lifeTime: AutowiredLifetimes.PerInstance });
 
         this.override = <T extends object>(
             from: OverrideConstructor<T>,
@@ -87,8 +85,13 @@ export class DI {
             "use 'resolve' functions instead of @autowired");
 
         return (target: object, propertyKey: string | symbol): void => {
-            const type = Reflect.getMetadata("design:type", target, propertyKey) as ClassConstructor<object>;
-            const {resolve} = this;
+            const typeMetadata: unknown = Reflect.getMetadata("design:type", target, propertyKey);
+
+            if (!isConstructor(typeMetadata)) {
+                throw new Error(`first-di: type of "${String(propertyKey)}" is not detected by reflect-metadata`);
+            }
+
+            const { resolve } = this;
 
             Reflect.defineProperty(
                 target,
@@ -96,8 +99,8 @@ export class DI {
                 {
                     configurable: false,
                     enumerable: false,
-                    get () {
-                        return resolve(type, options, this as object, propertyKey);
+                    get (this: object) {
+                        return resolve(typeMetadata, options, this, propertyKey);
                     }
                 }
             );
@@ -105,7 +108,7 @@ export class DI {
     }
 
     // eslint-disable-next-line max-statements
-    protected makeResolve<T extends object>(
+    protected makeResolve<T extends object> (
         inConstructor: ClassConstructor<T>,
         inOptions?: AutowiredOptions,
         caller?: object,
@@ -114,31 +117,50 @@ export class DI {
         let constructor = inConstructor;
         let options = inOptions;
 
-        if (this.overrideList.has(constructor)) {
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            const overrideOptions = this.overrideList.get(constructor)!;
-            constructor = overrideOptions.to as ClassConstructor<T>;
+        const overrideOptions = this.overrideList.get(inConstructor);
+
+        // `T` is not verifiable at runtime, it is guaranteed by the `override<T>()` signature
+        if (overrideOptions && isConstructor<T>(overrideOptions.to)) {
+            constructor = overrideOptions.to;
             options = overrideOptions.options ?? options;
         }
 
         const lifeTime = options?.lifeTime ?? AutowiredLifetimes.Singleton;
+        // Cached values are created by `new constructor()` in makeInstance(), so instanceof narrows them to T
         if (lifeTime === AutowiredLifetimes.Singleton) {
-            if (this.singletonsList.has(constructor)) {
-                return this.singletonsList.get(constructor) as T;
+            const singleton: unknown = this.singletonsList.get(constructor);
+
+            if (isInstance(singleton, constructor)) {
+                return singleton;
             }
         } else if (lifeTime === AutowiredLifetimes.PerOwned && Boolean(propertyKey)) {
-            if (Reflect.has(constructor, this.getDiKey(propertyKey))) {
-                return Reflect.get(constructor, this.getDiKey(propertyKey)) as T;
+            const owned: unknown = Reflect.get(constructor, this.getDiKey(propertyKey));
+
+            if (isInstance(owned, constructor)) {
+                return owned;
             }
         } else if (lifeTime === AutowiredLifetimes.PerInstance && caller && Boolean(propertyKey)) {
-            if (Reflect.has(caller, this.getDiKey(propertyKey))) {
-                return Reflect.get(caller, this.getDiKey(propertyKey)) as T;
+            const owned: unknown = Reflect.get(caller, this.getDiKey(propertyKey));
+
+            if (isInstance(owned, constructor)) {
+                return owned;
             }
         }
 
-        const params: ClassConstructor<object>[] = Reflect
-            .getMetadata("design:paramtypes", constructor) as ([] | null) ?? [];
+        return this.makeInstance(lifeTime, constructor, options, caller, propertyKey);
+    }
 
+    protected makeInstance<T extends object> (
+        lifeTime: AutowiredLifetimes,
+        constructor: ClassConstructor<T>,
+        options?: AutowiredOptions,
+        caller?: object,
+        propertyKey?: string | symbol
+    ): T {
+        const paramsMetadata: unknown = Reflect.getMetadata("design:paramtypes", constructor);
+        const params = isConstructors(paramsMetadata) ? paramsMetadata : [];
+
+        // eslint-disable-next-line new-cap
         const object = new constructor(...params
             .map((paramConstructor: ClassConstructor<object>) => this.makeResolve(paramConstructor, options)));
 
@@ -158,7 +180,7 @@ export class DI {
         this.overrideList = new Map<ClassConstructor<object>, OverrideOptions>();
     }
 
-    protected makeOverride<T extends object>(from: OverrideConstructor<T>, to: ClassConstructor<T>, options?: AutowiredOptions): void {
+    protected makeOverride<T extends object> (from: OverrideConstructor<T>, to: ClassConstructor<T>, options?: AutowiredOptions): void {
         this.overrideList.set(
             from,
             {

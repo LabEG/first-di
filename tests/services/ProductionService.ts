@@ -1,6 +1,6 @@
-import {reflection} from "../../src/decorators/reflection.js";
-import {ProductionRepository} from "../repositories/ProductionRepository.js";
-import type {TestModel} from "../models/TestModel.js";
+import { ProductionRepository } from "../repositories/ProductionRepository.js";
+import type { TestModel } from "../models/TestModel.js";
+import { reflection } from "../../src/decorators/reflection.js";
 
 @reflection
 export class ProductionService {

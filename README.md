@@ -62,11 +62,56 @@ Enable the following compiler options in `tsconfig.json`:
 
 ## Usage
 
+### What is Dependency Injection?
+
+**Dependency Injection (DI)** is a simple idea: a class should not create the objects it depends on by itself. Instead, they are provided ("injected") from outside. Compare:
+
+```typescript
+// Without DI — the class creates its dependencies on its own
+class UserService {
+    private readonly logger = new Logger(); // hardcoded, hard to replace
+}
+```
+
+With **first-di**, you declare dependencies in the constructor, mark classes with the `@reflection` decorator, and the container creates and injects everything for you:
+
+```typescript
+import { resolve, reflection } from "first-di";
+
+@reflection
+class Logger {
+
+    public log (message: string): void {
+        console.log(message);
+    }
+
+}
+
+@reflection
+class UserService {
+
+    public constructor (
+        private readonly logger: Logger // dependency is declared, not created
+    ) {}
+
+    public greet (): void {
+        this.logger.log("Hello from first-di!");
+    }
+
+}
+
+const userService = resolve(UserService); // the container creates Logger and passes it to UserService
+userService.greet(); // "Hello from first-di!"
+```
+
+You never write `new Logger()` — `resolve()` reads the constructor types, creates all dependencies and injects them automatically. If you need a different implementation (for example, a mock in tests), you can swap it in one line with `override()` — see the examples below.
+
 ### Optional DI Mode
 
 The simplest approach - write classes and inject dependencies through constructors. All dependencies are automatically resolved when calling `resolve()`.
 
 ```typescript
+import { strict as assert } from "node:assert";
 import { resolve, override, reflection } from "first-di";
 
 @reflection // TypeScript will generate reflection metadata
@@ -135,6 +180,7 @@ if (process.env.NODE_ENV === "test") {
 For advanced scenarios, use abstract classes as contracts instead of interfaces. Abstract classes generate runtime metadata that TypeScript interfaces cannot provide.
 
 ```typescript
+import { strict as assert } from "node:assert";
 import { resolve, override, reflection } from "first-di";
 
 abstract class AbstractRepository { // Abstract instead of interface
@@ -225,13 +271,13 @@ Options have the following properties:
 
 - **lifeTime: AutowiredLifetimes** - Sets lifeTime of dependency.
 
-    SINGLETON - Create one instance for all resolvers.
+    `Singleton` - Create one instance for all resolvers.
 
-    PER_INSTANCE - Create one instance for one resolver instance. Also called ‘transient’ or ‘factory’ in other containers.
+    `PerInstance` - Create one instance for one resolver instance. Also called ‘transient’ or ‘factory’ in other containers.
 
-    PER_OWNED - Create one instance for one type of resolver.
+    `PerOwned` - Create one instance for one type of resolver.
 
-    PER_ACCESS - Create new instance on each access to resolved property.
+    `PerAccess` - Create new instance on each access to resolved property.
 
 ## Scopes
 
@@ -272,7 +318,7 @@ import { singleton, instance, resolve, AutowiredLifetimes } from "first-di";
 
 class ApiDemo {
 
-    private readonly service3: ApiService3 = resolve(ApiService3, { lifeTime: AutowiredLifetimes.PER_INSTANCE });
+    private readonly service3: ApiService3 = resolve(ApiService3, { lifeTime: AutowiredLifetimes.PerInstance });
 
     private readonly service4: ApiService4 = singleton(ApiService4);
 
