@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.0.1] - 2026-12-06
+
+### 🐛 Bug Fixes
+
+- Set rootDir explicitly for the build with TypeScript 6
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
 ## [4.0.0] - 2026-12-06
 
 ### 🚀 Features
