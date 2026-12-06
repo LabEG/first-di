@@ -29,10 +29,10 @@
         ]
     },
     "scripts": {
-        "lint": "eslint --fix ./src/ ./tests/",
-        "test": "node --import ./register-ts-node.js --test --test-reporter=spec --test-reporter-destination=stdout \"tests/**/*.spec.ts\"",
-        "test-watch": "node --watch --import ./register-ts-node.js --test --test-reporter=spec --test-reporter-destination=stdout \"tests/**/*.spec.ts\"",
-        "coverage": "node --import ./register-ts-node.js --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"tests/**/*.spec.ts\"",
+        "lint": "eslint --fix .",
+        "test": "node --import ./register-typescript.js --test --test-reporter=spec --test-reporter-destination=stdout \"tests/**/*.spec.ts\"",
+        "test-watch": "node --watch --import ./register-typescript.js --test --test-reporter=spec --test-reporter-destination=stdout \"tests/**/*.spec.ts\"",
+        "coverage": "node --import ./register-typescript.js --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"tests/**/*.spec.ts\"",
         "build": "rm -rf dist/ && tsc --project tsconfig.build.json && node ./dist/index.js",
         "release": "cliff-jumper --name 'first-di' --package-path '.' --no-skip-changelog --no-skip-tag",
         "prepublishOnly": "npm run lint && npm run build && npm run test",
@@ -47,7 +47,6 @@
         "@commitlint/config-conventional": "^21.3.0",
         "@favware/cliff-jumper": "^6.1.0",
         "@labeg/code-style": "^7.4.0",
-        "@swc/core": "^1.16.30",
         "@types/chai": "^5.2.3",
         "@types/node": "^26.6.11",
         "chai": "^6.3.0",
@@ -56,7 +55,6 @@
         "npm-check-updates": "^23.1.1",
         "reflect-metadata": "^0.2.2",
         "rimraf": "^6.1.4",
-        "ts-node": "^10.9.2",
         "typescript": "^6.0.3"
     },
     "keywords": [
