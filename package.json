@@ -24,18 +24,23 @@
         "url": "https://github.com/LabEG/first-di/issues"
     },
     "lint-staged": {
-        "./tests/**/*.(ts|tsx|js|jsx)": [
+        "{src,tests}/**/*.{ts,tsx,js,jsx}": [
             "eslint --fix"
         ]
     },
     "scripts": {
-        "lint": "eslint --fix .",
+        "lint": "eslint .",
+        "lint:fix": "eslint --fix .",
+        "typecheck": "tsc --noEmit",
         "test": "node --import ./register-typescript.js --test --test-reporter=spec --test-reporter-destination=stdout \"tests/**/*.spec.ts\"",
         "test-watch": "node --watch --import ./register-typescript.js --test --test-reporter=spec --test-reporter-destination=stdout \"tests/**/*.spec.ts\"",
+        "precoverage": "node -e \"require('node:fs').mkdirSync('coverage', { recursive: true })\"",
         "coverage": "node --import ./register-typescript.js --test --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info \"tests/**/*.spec.ts\"",
         "build": "rimraf dist && tsc --project tsconfig.build.json && node ./dist/index.js",
+        "test:package": "npm run build && node scripts/check-package.mjs",
+        "check": "npm run lint && npm run typecheck && npm test && npm run test:package",
         "release": "cliff-jumper --name 'first-di' --package-path '.' --no-skip-changelog --no-skip-tag",
-        "prepublishOnly": "npm run lint && npm run build && npm run test",
+        "prepublishOnly": "npm run check",
         "upgrade": "ncu -u && rimraf -v node_modules package-lock.json && npm install",
         "prepare": "husky"
     },
