@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.1] - 2026-12-26
+
+### ⚙️ Miscellaneous Tasks
+
+- Typecheck and test the installed first-di package
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
 ## [4.1.0] - 2026-12-26
 
 ### 🚀 Features
