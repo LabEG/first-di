@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.2] - 2026-12-26
+
+### 🐛 Bug Fixes
+
+- *(ci)* Keep npm 10 prepare output out of package JSON
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
 ## [4.1.1] - 2026-12-26
 
 ### ⚙️ Miscellaneous Tasks
