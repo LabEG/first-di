@@ -66,7 +66,7 @@ When using `first-di`:
 
 ## Dependency Security
 
-This package has minimal dependencies (only reflect-metadata as peer dependency). We:
+This package has no runtime or peer dependencies. Applications using legacy constructor injection install `reflect-metadata` separately. We:
 
 - Monitor security advisories for all dependencies
 - Update dependencies promptly when security issues are discovered

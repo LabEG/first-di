@@ -14,7 +14,7 @@ import type { OverrideOptions } from "../models/override-options.js";
 export class DI {
 
     /**
-     * Default options of the resolution, they are used for values that are not passed to `resolve()` or `override()`
+     * Default resolution options shared by all containers.
      */
     public static defaultOptions: AutowiredOptions = {
         lifeTime: AutowiredLifetimes.Singleton
@@ -23,20 +23,20 @@ export class DI {
     /**
      * Instances with the Singleton lifetime, keyed by class
      */
-    protected singletonsList: Map<ClassConstructor<object>, object> = new Map<ClassConstructor<object>, object>();
+    protected singletonsList = new Map<ClassConstructor<object>, object>();
 
     /**
      * Registered overrides, keyed by the replaced class
      */
-    protected overrideList: Map<OverrideConstructor<object>, OverrideOptions> = new Map<ClassConstructor<object>, OverrideOptions>();
+    protected overrideList = new Map<OverrideConstructor<object>, OverrideOptions>();
 
     /**
      * Resolves a dependency: returns a cached instance or creates a new one with all of its dependencies.
      * A registered override replaces the class and its options replace the passed options.
      * @param constructor Class to resolve
      * @param options Options of the resolution, they are merged with `DI.defaultOptions`
-     * @param caller Owner of the dependency, it is required for the PerInstance lifetime
-     * @param propertyKey Property for which the dependency is resolved, it is required for PerInstance and PerOwned lifetimes
+     * @param caller Owner for PerInstance caching
+     * @param propertyKey Cache key for PerInstance and PerOwned
      * @returns Instance of the class
      */
     // eslint-disable-next-line max-statements
@@ -51,7 +51,6 @@ export class DI {
 
         const overrideOptions = this.overrideList.get(constructor);
 
-        // `T` is not verifiable at runtime, it is guaranteed by the `override<T>()` signature
         if (overrideOptions && isConstructor<T>(overrideOptions.to)) {
             effectiveConstructor = overrideOptions.to;
             effectiveOptions = { ...DI.defaultOptions, ...(overrideOptions.options ?? options) };
@@ -83,9 +82,9 @@ export class DI {
     }
 
     /**
-     * Resolves a dependency with the Singleton lifetime: one instance for all calls
+     * Requests one instance per container unless an override specifies another lifetime.
      * @param constructor Class to resolve
-     * @param options Options of the resolution, the lifetime is always Singleton
+     * @param options Resolution options. The supplied lifetime is ignored.
      * @returns Instance of the class
      */
     public singleton<T extends object> (constructor: ClassConstructor<T>, options?: AutowiredOptions): T {
@@ -93,9 +92,9 @@ export class DI {
     }
 
     /**
-     * Resolves a dependency with the PerInstance lifetime: a new instance is created on each call
+     * Requests a new instance on each call unless an override specifies another lifetime.
      * @param constructor Class to resolve
-     * @param options Options of the resolution, the lifetime is always PerInstance
+     * @param options Resolution options. The supplied lifetime is ignored.
      * @returns Instance of the class
      */
     public instance<T extends object> (constructor: ClassConstructor<T>, options?: AutowiredOptions): T {
@@ -109,25 +108,19 @@ export class DI {
      * @param options Options of the resolution of the replaced dependency, they replace options passed to `resolve()`
      */
     public override<T extends object> (
-        from: OverrideConstructor<object>, // Must be T, but typescript have bug with private property from implement class
+        from: OverrideConstructor<object>,
         to: ClassConstructor<T>,
         options?: AutowiredOptions
     ): void {
-        this.overrideList.set(
-            from,
-            {
-                to,
-                options
-            }
-        );
+        this.overrideList.set(from, { to, options });
     }
 
     /**
      * Removes all created singletons and registered overrides, `DI.defaultOptions` is kept
      */
     public reset (): void {
-        this.singletonsList = new Map<ClassConstructor<object>, object>();
-        this.overrideList = new Map<ClassConstructor<object>, OverrideOptions>();
+        this.singletonsList.clear();
+        this.overrideList.clear();
     }
 
     /**
@@ -160,12 +153,13 @@ export class DI {
         caller?: object,
         propertyKey?: string | symbol
     ): T {
-        const paramsMetadata: unknown = Reflect.getMetadata("design:paramtypes", constructor);
-        const params = isConstructors(paramsMetadata) ? paramsMetadata : [];
+        // The polyfill types declare getMetadata as required even when it is not loaded.
+        const reflection: Partial<typeof Reflect> = Reflect;
+        const metadata: unknown = reflection.getMetadata?.("design:paramtypes", constructor);
+        const params = isConstructors(metadata) ? metadata.map((param) => this.resolve(param, options)) : [];
 
         // eslint-disable-next-line new-cap
-        const object = new constructor(...params
-            .map((paramConstructor: ClassConstructor<object>) => this.resolve(paramConstructor, options)));
+        const object = new constructor(...params);
 
         if (lifeTime === AutowiredLifetimes.Singleton) {
             this.singletonsList.set(constructor, object);
@@ -184,7 +178,7 @@ export class DI {
      * @returns Name of the hidden property
      */
     protected getDiKey (propertyKey?: string | symbol): string {
-        return `$_di_${String(propertyKey)}`; // Think about symbol
+        return `$_di_${String(propertyKey)}`;
     }
 
 }

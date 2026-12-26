@@ -1,4 +1,3 @@
-import "reflect-metadata";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname } from "node:path";
 import { registerHooks } from "node:module";
@@ -58,10 +57,11 @@ const toTypescriptUrl = (specifier, parentURL) => {
 
 const tsconfigPath = findTsconfig();
 const compilerOptions = loadCompilerOptions(tsconfigPath);
+const standardOptions = { ...compilerOptions, experimentalDecorators: false, emitDecoratorMetadata: false };
 
 const compile = (fileName) => {
     const { diagnostics, outputText } = ts.transpileModule(ts.sys.readFile(fileName), {
-        compilerOptions,
+        compilerOptions: fileName.endsWith(".standard.spec.ts") ? standardOptions : compilerOptions,
         fileName,
         reportDiagnostics: true
     });

@@ -1,63 +1,54 @@
-/* eslint-disable max-lines-per-function */
-
-import "reflect-metadata"; // Polyfill
-import { AutowiredLifetimes, DI, instance, reset, resolve, singleton } from "../src/index.js";
+import "reflect-metadata";
+import { AutowiredLifetimes, DI, instance, override, reset, resolve, singleton } from "../src/index.js";
 import { afterEach, describe, it } from "node:test";
+import { ProductionService } from "./services/ProductionService.js";
 import { assert } from "chai";
 
-describe("DI.ts", () => {
-    describe("api", () => {
-        afterEach(() => {
-            reset();
-            DI.defaultOptions = { lifeTime: AutowiredLifetimes.Singleton };
-        });
+describe("DI API", () => {
+    afterEach(() => {
+        reset();
+        DI.defaultOptions = { lifeTime: AutowiredLifetimes.Singleton };
+    });
 
-        it("di must provide singleton api", async () => {
-            const { ProductionService } = await import("./services/ProductionService.js");
+    it("reuses a singleton and injects its dependencies", async () => {
+        const service = singleton(ProductionService);
+        const data = await service.getData();
 
-            const singleton1 = singleton(ProductionService);
-            const singleton2 = singleton(ProductionService);
+        assert.strictEqual(data.serviceData, "production");
+        assert.strictEqual(data.repositoryData, "production");
+        assert.strictEqual(service, singleton(ProductionService));
+    });
 
-            const data = await singleton1.getData();
+    it("resolves a singleton by default", () => {
+        assert.strictEqual(resolve(ProductionService), resolve(ProductionService));
+    });
 
-            assert.strictEqual(data.serviceData, "production");
-            assert.strictEqual(data.repositoryData, "production");
-            assert.isBoolean(singleton1 === singleton2);
-        });
+    it("creates a new instance on each instance() call", () => {
+        assert.notStrictEqual(instance(ProductionService), instance(ProductionService));
+    });
 
-        it("di must provide resolve api", async () => {
-            const { ProductionService } = await import("./services/ProductionService.js");
+    it("binds functions to an isolated container", () => {
+        const scope = new DI();
+        const { singleton: scopedSingleton } = scope.toFunctions();
 
-            const singleton1 = resolve(ProductionService);
-            const singleton2 = resolve(ProductionService);
+        assert.strictEqual(scopedSingleton(ProductionService), scope.resolve(ProductionService));
+        assert.notStrictEqual(scopedSingleton(ProductionService), singleton(ProductionService));
+    });
 
-            assert.isBoolean(singleton1 === singleton2);
-        });
+    it("uses the requested lifetime before the global default", () => {
+        DI.defaultOptions.lifeTime = AutowiredLifetimes.PerInstance;
 
-        it("di must provide instance api", async () => {
-            const { ProductionService } = await import("./services/ProductionService.js");
+        assert.notStrictEqual(resolve(ProductionService), resolve(ProductionService));
+        assert.strictEqual(singleton(ProductionService), singleton(ProductionService));
+    });
 
-            const singleton1 = instance(ProductionService);
-            const singleton2 = instance(ProductionService);
+    it("prioritizes override options and clears them on reset", () => {
+        override(ProductionService, ProductionService, { lifeTime: AutowiredLifetimes.Singleton });
+        const service = instance(ProductionService);
 
-            assert.isBoolean(singleton1 !== singleton2);
-            assert.deepEqual(singleton1, singleton2);
-        });
-
-        it("di must provide functions bound to a scope", async () => {
-            const { ProductionService } = await import("./services/ProductionService.js");
-            const { singleton: scopedSingleton } = new DI().toFunctions();
-
-            assert.strictEqual(scopedSingleton(ProductionService), scopedSingleton(ProductionService));
-        });
-
-        it("di must apply default options", async () => {
-            const { ProductionService } = await import("./services/ProductionService.js");
-
-            DI.defaultOptions.lifeTime = AutowiredLifetimes.PerInstance;
-
-            assert.notStrictEqual(resolve(ProductionService), resolve(ProductionService));
-            assert.strictEqual(singleton(ProductionService), singleton(ProductionService));
-        });
+        assert.strictEqual(service, instance(ProductionService));
+        reset();
+        assert.notStrictEqual(service, singleton(ProductionService));
+        assert.notStrictEqual(instance(ProductionService), instance(ProductionService));
     });
 });

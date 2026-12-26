@@ -1,156 +1,94 @@
-
-/* eslint-disable max-statements */
 /* eslint-disable max-classes-per-file */
-/* eslint-disable max-lines-per-function */
-
-import "reflect-metadata"; // Polyfill
+import "reflect-metadata";
 import { afterEach, describe, it } from "node:test";
 import { override, reflection, reset, resolve } from "../src/index.js";
 import { assert } from "chai";
 
-describe("DI.ts", () => {
-    describe("resolve dependencies", () => {
-        afterEach(() => {
-            reset();
-        });
+abstract class AbstractRepository {
 
-        it("sample in optional DI mode", async () => {
-            @reflection // TypeScript will generate reflection metadata
-            class ProdRepository { // Default implementation
+    public abstract getData (): string;
 
-                public async getData (): Promise<string> {
-                    return Promise.resolve("production");
-                }
+}
 
-            }
+class Repository implements AbstractRepository {
 
-            @reflection
-            class MockRepository implements ProdRepository { // Mock implementation with same interface
+    public getData (): string {
+        return "production";
+    }
 
-                public async getData (): Promise<string> {
-                    return Promise.resolve("mock");
-                }
+}
 
-            }
+class MockRepository implements Repository {
 
-            @reflection
-            class ProdService {
+    public getData (): string {
+        return "mock";
+    }
 
-                public constructor (
-                    private readonly prodRepository: ProdRepository
-                ) { }
+}
 
-                public async getData (): Promise<string> {
-                    return this.prodRepository.getData();
-                }
+@reflection
+class Service {
 
-            }
+    public constructor (public readonly repository: Repository) {}
 
-            @reflection
-            class ProdStore {
+}
 
-                public constructor (
-                    // Inject dependency
-                    private readonly prodService: ProdService
-                ) {
-                    // Other logic here
-                }
+abstract class AbstractService {
 
-                public async getData (): Promise<string> {
-                    return this.prodService.getData();
-                }
+    public abstract readonly repository: AbstractRepository;
 
-            }
+}
 
-            if (process.env.NODE_ENV === "test") { // Override in test environment
-                override(ProdRepository, MockRepository);
-            }
+@reflection
+class FileService implements AbstractService {
 
-            const store = resolve(ProdStore); // Create instance by framework
-            const data = await store.getData();
+    public constructor (public readonly repository: AbstractRepository) {}
 
-            if (process.env.NODE_ENV === "test") {
-                assert.strictEqual(data, "mock");
-            } else {
-                assert.strictEqual(data, "production");
-            }
-        });
+}
 
-        it("sample in classic DI mode", async () => {
-            abstract class AbstractRepository { // Abstract instead of interface
+describe("Legacy constructor injection", () => {
+    afterEach(() => {
+        reset();
+    });
 
-                public abstract getData (): Promise<string>;
+    it("injects the concrete class by default", () => {
+        assert.strictEqual(resolve(Service).repository.getData(), "production");
+    });
 
-            }
+    it("replaces a concrete dependency before resolving the service", () => {
+        override(Repository, MockRepository);
 
-            @reflection
-            class ProdRepository implements AbstractRepository {
+        assert.strictEqual(resolve(Service).repository.getData(), "mock");
+    });
 
-                public async getData (): Promise<string> {
-                    return Promise.resolve("production");
-                }
+    it("resolves nested abstract dependencies through their registered implementations", () => {
+        @reflection
+        class Store {
 
-            }
+            public constructor (public readonly service: AbstractService) {}
 
-            @reflection
-            class MockRepository implements AbstractRepository {
+        }
 
-                public async getData (): Promise<string> {
-                    return Promise.resolve("mock");
-                }
+        override(AbstractService, FileService);
+        override(AbstractRepository, Repository);
 
-            }
+        assert.strictEqual(resolve(Store).service.repository.getData(), "production");
+    });
 
-            abstract class AbstractService { // Abstract instead of interface
+    it("combines automatic injection with explicit resolution", () => {
+        class ExplicitService {
 
-                public abstract getData (): Promise<string>;
+            public readonly repository = resolve(Repository);
 
-            }
+        }
 
-            @reflection
-            class ProdService implements AbstractService {
+        @reflection
+        class Store {
 
-                private readonly prodRepository: AbstractRepository;
+            public constructor (public readonly service: ExplicitService) {}
 
-                public constructor (prodRepository: AbstractRepository) {
-                    this.prodRepository = prodRepository;
-                }
+        }
 
-                public async getData (): Promise<string> {
-                    return this.prodRepository.getData();
-                }
-
-            }
-
-            @reflection
-            class ProdStore {
-
-                public constructor (
-                    private readonly prodService: AbstractService
-                ) {}
-
-                public async getData (): Promise<string> {
-                    return this.prodService.getData();
-                }
-
-            }
-
-            override(AbstractService, ProdService);
-
-            if (process.env.NODE_ENV === "test") {
-                override(AbstractRepository, MockRepository);
-            } else {
-                override(AbstractRepository, ProdRepository);
-            }
-
-            const store = resolve(ProdStore);
-            const data = await store.getData();
-
-            if (process.env.NODE_ENV === "test") {
-                assert.strictEqual(data, "mock");
-            } else {
-                assert.strictEqual(data, "production");
-            }
-        });
+        assert.strictEqual(resolve(Store).service.repository, resolve(Repository));
     });
 });

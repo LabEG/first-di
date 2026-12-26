@@ -9,7 +9,8 @@
             "dom"
         ],
         "types": [
-            "node"
+            "node",
+            "reflect-metadata"
         ],
         "noImplicitReturns": true,
         "noUnusedLocals": true,
@@ -22,7 +23,6 @@
         "allowImportingTsExtensions": true
     },
     "include": [
-        "./node_modules/reflect-metadata/index.d.ts",
         "./src/**/*",
         "./tests/**/*"
     ]
