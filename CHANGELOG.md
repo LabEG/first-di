@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.0] - 2026-12-26
+
+### 🚀 Features
+
+- Support explicit dependency resolution without reflect-metadata
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps)* Bump github/codeql-action from 4.37.4 to 4.39.5 (#69)
+- *(deps)* Bump github/codeql-action from 4.39.5 to 4.39.6 (#70)
+- *(deps)* Bump github/codeql-action from 4.39.6 to 4.39.7 (#71)
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
 ## [4.0.1] - 2026-12-06
 
 ### 🐛 Bug Fixes
