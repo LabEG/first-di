@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.4] - 2026-12-31
+
+### ⚙️ Miscellaneous Tasks
+
+- Require the full test matrix before merging and keep TypeScript 6
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
 ## [4.1.3] - 2026-12-31
 
 ### ⚙️ Miscellaneous Tasks
