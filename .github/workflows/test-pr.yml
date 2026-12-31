@@ -45,3 +45,12 @@ jobs:
         if: matrix.node == 'latest'
         run: npm audit --omit=dev
         continue-on-error: true
+
+  test-result:
+    name: test
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all matrix jobs to pass
+        run: test "${{ needs.test.result }}" = success
