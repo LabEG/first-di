@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.5] - 2026-12-31
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps)* Bump js-yaml from 4.3.2 to 4.3.3 (#73)
+- *(deps-dev)* Update rimraf to use patched glob 15
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
 ## [4.1.4] - 2026-12-31
 
 ### ⚙️ Miscellaneous Tasks
