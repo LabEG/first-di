@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [4.1.3] - 2026-12-31
+
+### ⚙️ Miscellaneous Tasks
+
+- *(deps-dev)* Bump minimatch from 11.0.10 to 11.0.31 (#72)
+
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
 ## [4.1.2] - 2026-12-26
 
 ### 🐛 Bug Fixes
